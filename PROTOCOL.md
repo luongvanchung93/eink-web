@@ -46,6 +46,7 @@ The web page renders a landscape 212×104 canvas and maps it with the firmware's
 | 1 | Clock: image as background + time drawn by the tag every minute | position/scale(1–4)/color of `HH:MM` |
 | 2 | Calendar: clock + date line `DD/MM/YYYY` below it | same |
 | 3 | Countdown: background + `N ngày` / `HH:MM` left until SET_COUNTDOWN target | same |
+| 4 | Đồng hồ âm lịch: whole screen drawn by the tag (date, battery, 7-segment clock, lunar date, temperature) | `color`, `flags` – see below |
 
 `flags`: bit0 = 12-hour clock, bit1 = draw a white box behind the text (2 px margin), bit2 = show weekday.
 Glyphs use the firmware font (bold 12×20, ASCII + Vietnamese, magnified by `scale`).
@@ -57,6 +58,30 @@ Layout (the web preview in `render.js` uses exactly the same rule):
 - calendar only, line 2 at scale 1, `y + 20*scale + 2`, centred on line 1:
   `x2 = x + (w1 - w2) / 2` where `w = characters * 12 * scale`;
   text `DD/MM/YYYY`, prefixed with `T2`…`T7` / `CN` + space when bit2 is set.
+- scale 2–4: the characters `0-9 : / space n g à y` come from `font_big.h` (smooth glyphs, cell
+  `12*scale × 20*scale`, same box as the magnified base font); other characters use the magnified base font.
+
+### Mode 4 – "Đồng hồ âm lịch" (full screen, drawn entirely by the tag)
+The tag redraws the whole screen every minute (on top of the uploaded planes, normally white).
+`x`, `y`, `scale` are ignored; `color` = colour of the clock digits;
+`flags`: bit0 = 12-hour, bit3 = hide battery, bit4 = hide temperature, bits5–6 = accent colour (colon dots and "Âm").
+Reference implementation: `drawSimpleLayout()` in `layouts.js` – the firmware must produce identical pixels.
+
+Fonts `S`, `M`, `B` = `font_ui.h` (proportional; text cell top-left at the given point). Lunar date from `lunar_tab.h`.
+- Header: `M`, (3, 1), black: weekday (`Chủ nhật`, `Thứ hai` … `Thứ bảy`) + ` DD-MM-YYYY`.
+- Battery (unless bit3): icon at (194, 6) – 13×8 outline, 2×4 nub at (207, 8), inner bar at (196, 8),
+  4 px high, `clamp((mV − 2200) × 9 / 800, 0, 9)` px wide; text `S` `"%d.%dV"` (mV truncated to 0.1 V) right-aligned to x = 191, y = 3.
+- Clock: 7-segment digits `HH` `:` `MM`, digit box W 34 × H 56, segment thickness T 7, y = 22;
+  widths: digit, 6 px, digit, 9 px, colon (T), 9 px, digit, 6 px, digit; total 175 px, x0 = (212 − 175) / 2 = 18.
+  Segment (c = (T−1)/2 = 3, gap G = 1, `|k − c|` = bevel): horizontal at row yy: rows r = 0..T−1, columns
+  `x + c + |r−c| + G … x + W − 1 − c − |r−c| − G`; vertical at column xx between centre rows yT and yB:
+  columns k = 0..T−1, rows `yT + |k−c| + G … yB − |k−c| − G`.
+  a = horizontal at y; d = horizontal at y + H − T; g = horizontal at yMid = y + (H − T)/2;
+  b/f = vertical at x + W − T / x from y + c to yMid + c; c/e = same from yMid + c to y + H − T + c.
+  Digit bits (a..g = bit0..6): 3F 06 5B 4F 66 6D 7D 07 7F 6F. Colon: T×T squares at y + H/3 − T/2 and y + 2H/3 − T/2.
+- Footer: `B` "Âm" at (40, 84) in the accent colour, then `M` ` DD-MM` (lunar, `N` appended in a leap month)
+  right after it at y = 84 + B.base − M.base, black.
+- Temperature (unless bit4): `M` `"%d°C"` (internal CC2541 sensor, rounded) right-aligned to x = 207, y = 85.
 
 ### Options (SET_OPTIONS)
 `flags`: bit0 = invert colours, bit1 = rotate 180°, bit2 = night sleep enabled

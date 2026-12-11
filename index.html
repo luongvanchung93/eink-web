@@ -74,6 +74,7 @@
           <h2>Xem trước <small>(kéo để di chuyển)</small></h2>
           <select id="preset">
             <option value="">— Mẫu có sẵn —</option>
+            <option value="simple">Đồng hồ âm lịch (tag tự vẽ)</option>
             <option value="clock">Đồng hồ lớn</option>
             <option value="calendar">Lịch + đồng hồ</option>
             <option value="badge">Bảng tên</option>
@@ -97,6 +98,7 @@
           <button data-add="clock">🕒 Đồng hồ</button>
           <button data-add="calendar">📆 Lịch</button>
           <button data-add="countdown">⏳ Đếm ngược</button>
+          <button data-add="simple">📟 Đồng hồ âm lịch</button>
         </div>
         <div class="row send">
           <button id="btn-send" class="primary big">📤 Gửi xuống màn hình</button>
@@ -128,8 +130,11 @@
 <input type="file" id="image-file" accept="image/*" hidden>
 <script src="font.js"></script>
 <script src="font_big.js"></script>
+<script src="font_ui.js"></script>
+<script src="lunar_tab.js"></script>
 <script src="ble.js"></script>
 <script src="render.js"></script>
+<script src="layouts.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -71,7 +71,7 @@ $('#btn-refresh').onclick = () => guard(() => link.refresh());
 
 // ---------------------------------------------------------------- design model
 const FONTS = ['Be Vietnam Pro', 'Roboto', 'Roboto Condensed', 'Noto Serif', 'Dancing Script', 'Pacifico', 'Arial', 'Tahoma', 'Times New Roman'];
-const TYPE_NAME = { text: 'Chữ', rect: 'Khung', line: 'Đường', image: 'Ảnh', clock: 'Đồng hồ', calendar: 'Lịch', countdown: 'Đếm ngược' };
+const TYPE_NAME = { text: 'Chữ', rect: 'Khung', line: 'Đường', image: 'Ảnh', clock: 'Đồng hồ', calendar: 'Lịch', countdown: 'Đếm ngược', simple: 'Đồng hồ âm lịch' };
 let nextId = 1;
 const images = {};            // element id -> HTMLImageElement
 let design = null;
@@ -87,6 +87,7 @@ function newElement(type) {
     case 'image': return { ...base, x: 0, y: 0, w: 212, h: 104, src: '', fit: 'contain', colors: 'bwr', dither: true, brightness: 0, contrast: 0 };
     case 'clock': return { ...base, x: 46, y: 22, scale: 2, h12: false, box: false };
     case 'calendar': return { ...base, x: 46, y: 10, scale: 2, h12: false, box: false, weekday: true };
+    case 'simple': return { ...base, x: 0, y: 0, color: BLACK, accent: RED, h12: false, noBatt: false, noTemp: false };
     case 'countdown': {
       const t = new Date(Date.now() + 7 * 864e5);
       return { ...base, x: 60, y: 30, scale: 2, color: RED, box: false, target: t.toISOString().slice(0, 16) };
@@ -114,6 +115,9 @@ function preset(name) {
       d.elements = [E('rect', { color: RED, thick: 2 }), E('text', { text: 'Còn', x: 106, y: 6, size: 16, align: 'center' }),
         E('countdown', { x: 22, y: 30, scale: 2, color: RED, target: '2027-02-06T00:00' }),
         E('text', { text: 'đến Tết Đinh Mùi 2027', x: 106, y: 78, size: 15, align: 'center' })];
+      break;
+    case 'simple':
+      d.elements = [E('simple', {})];
       break;
     case 'photo':
       d.elements = [E('image', {})];
@@ -194,6 +198,7 @@ canvas.addEventListener('pointerdown', (ev) => {
   });
   if (!hit) return;
   selected = hit.id;
+  if (FULLSCREEN.includes(hit.type)) { selected = hit.id; refreshAll(); return; }
   drag = { el: hit, sx: p.x, sy: p.y, ox: hit.x, oy: hit.y, ox2: hit.x2, oy2: hit.y2 };
   canvas.setPointerCapture(ev.pointerId);
   refreshAll();
@@ -211,7 +216,7 @@ canvas.addEventListener('pointerup', () => { if (drag) { drag = null; save(); re
 // ---------------------------------------------------------------- element list
 function elementLabel(el) {
   if (el.type === 'text') return '🔤 ' + el.text.split('\n')[0];
-  return { rect: '▭ ', line: '╱ ', image: '🖼️ ', clock: '🕒 ', calendar: '📆 ', countdown: '⏳ ' }[el.type] + TYPE_NAME[el.type];
+  return { rect: '▭ ', line: '╱ ', image: '🖼️ ', clock: '🕒 ', calendar: '📆 ', countdown: '⏳ ', simple: '📟 ' }[el.type] + TYPE_NAME[el.type];
 }
 
 function renderList() {
@@ -252,6 +257,7 @@ const FIELDS = {
     ['brightness', 'Độ sáng', 'range', -100, 100], ['contrast', 'Tương phản', 'range', -100, 100]],
   clock: [['scale', 'Cỡ (1–4)', 'num', 1, 4], ['color', 'Màu', 'sel', COLOR_OPTS], ['h12', 'Giờ 12h', 'chk'], ['box', 'Nền trắng dưới số', 'chk']],
   calendar: [['scale', 'Cỡ giờ (1–4)', 'num', 1, 4], ['color', 'Màu', 'sel', COLOR_OPTS], ['weekday', 'Hiện thứ', 'chk'], ['h12', 'Giờ 12h', 'chk'], ['box', 'Nền trắng dưới số', 'chk']],
+  simple: [['color', 'Màu số', 'sel', COLOR_OPTS], ['accent', 'Màu dấu : và chữ Âm', 'sel', COLOR_OPTS], ['h12', 'Giờ 12h', 'chk'], ['noBatt', 'Ẩn pin', 'chk'], ['noTemp', 'Ẩn nhiệt độ', 'chk']],
   countdown: [['target', 'Đến lúc', 'datetime'], ['scale', 'Cỡ (1–4)', 'num', 1, 4], ['color', 'Màu', 'sel', COLOR_OPTS], ['box', 'Nền trắng dưới số', 'chk']],
 };
 
@@ -260,7 +266,7 @@ function renderProps() {
   box.textContent = '';
   const el = sel();
   if (!el) { box.innerHTML = '<p class="hint">Chọn một đối tượng trong danh sách hoặc bấm vào hình xem trước.</p>'; return; }
-  for (const [key, label, kind, a, b] of [...FIELDS.common, ...FIELDS[el.type]]) {
+  for (const [key, label, kind, a, b] of [...(FULLSCREEN.includes(el.type) ? [] : FIELDS.common), ...FIELDS[el.type]]) {
     const lab = document.createElement('label');
     lab.textContent = label;
     let inp;
@@ -378,8 +384,11 @@ $('#btn-send').onclick = () => guard(async () => {
     const dyn = design.elements.find((e) => !e.hidden && DYNAMIC.includes(e.type));
     if (dyn) {
       if (dyn.type === 'countdown') await link.setCountdown(new Date(dyn.target));
-      const flags = (dyn.h12 ? 1 : 0) | (dyn.box ? 2 : 0) | (dyn.weekday ? 4 : 0);
-      log(`Chế độ ${TYPE_NAME[dyn.type]} tại (${dyn.x},${dyn.y}) cỡ ${dyn.scale} – màn hình đang làm mới (~15 s)…`);
+      const flags = dyn.type === 'simple'
+        ? (dyn.h12 ? 1 : 0) | (dyn.noBatt ? 8 : 0) | (dyn.noTemp ? 16 : 0) | ((dyn.accent & 3) << 5)
+        : (dyn.h12 ? 1 : 0) | (dyn.box ? 2 : 0) | (dyn.weekday ? 4 : 0);
+      log(FULLSCREEN.includes(dyn.type) ? `Chế độ ${TYPE_NAME[dyn.type]} (tag tự vẽ) – màn hình đang làm mới (~15 s)…`
+        : `Chế độ ${TYPE_NAME[dyn.type]} tại (${dyn.x},${dyn.y}) cỡ ${dyn.scale} – màn hình đang làm mới (~15 s)…`);
       await link.setMode(MODE_OF[dyn.type], { x: dyn.x, y: dyn.y, scale: dyn.scale, color: dyn.color, flags });
     } else {
       log('Chế độ ảnh tĩnh – màn hình đang làm mới (~15 s)…');

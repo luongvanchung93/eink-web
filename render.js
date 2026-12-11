@@ -7,8 +7,9 @@ const WHITE = 0, BLACK = 1, RED = 2;
 const RGB = [[255, 255, 255], [0, 0, 0], [220, 0, 0]];
 const CSS = ['#ffffff', '#000000', '#dc0000'];
 const COLOR_NAMES = ['Trắng', 'Đen', 'Đỏ'];
-const DYNAMIC = ['clock', 'calendar', 'countdown'];
-const MODE_OF = { clock: 1, calendar: 2, countdown: 3 };
+const DYNAMIC = ['clock', 'calendar', 'countdown', 'simple'];
+const MODE_OF = { clock: 1, calendar: 2, countdown: 3, simple: 4 };
+const FULLSCREEN = ['simple'];          // firmware-drawn full-screen layouts (layouts.js)
 const WEEKDAY_VN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 // ---------------------------------------------------------------- tag bitmap font
@@ -69,6 +70,7 @@ function dynamicLines(el, now = new Date()) {
 // Layout rule shared with the firmware: line 1 at (x, y) magnified by scale; optional line 2
 // (date) at scale 1, 2 px below, horizontally centred on line 1: x2 = x + (w1 - w2) / 2 (integer division).
 function dynamicBox(el) {
+  if (FULLSCREEN.includes(el.type)) return { x: 0, y: 0, w: EPD_W, h: EPD_H, lines: [] };
   const lines = dynamicLines(el);
   const w1 = TagFont.width(lines[0], el.scale);
   let x = el.x, w = w1, h = TagFont.h * el.scale, x2 = el.x;
@@ -83,6 +85,7 @@ function dynamicBox(el) {
 }
 
 function drawDynamic(ctx, el) {
+  if (FULLSCREEN.includes(el.type)) return drawLayout(ctx, el);
   const b = dynamicBox(el);
   if (el.box) { ctx.fillStyle = CSS[WHITE]; ctx.fillRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4); }
   TagFont.draw(ctx, b.lines[0], el.x, el.y, el.scale, el.color);
