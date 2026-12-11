@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPD Tag – điều khiển màn e-paper 2.13"</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700&family=Roboto:wght@400;700&family=Roboto+Condensed:wght@400;700&family=Noto+Serif:wght@400;700&family=Dancing+Script:wght@400;700&family=Pacifico&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>📟 EPD Tag <small>IFT-22132 · 212×104 · đen/trắng/đỏ</small></h1>
+  <div id="conn-state" class="pill off">Chưa kết nối</div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="device" class="active">⚙️ Thiết bị</button>
+  <button data-tab="design">🎨 Thiết kế &amp; gửi</button>
+</nav>
+
+<main>
+  <!-- ======================= DEVICE ======================= -->
+  <section id="tab-device" class="tab active">
+    <div class="card">
+      <h2>Kết nối</h2>
+      <div class="row">
+        <button id="btn-connect" class="primary">🔍 Tìm thiết bị</button>
+        <button id="btn-reconnect">🔄 Kết nối lại</button>
+        <button id="btn-disconnect">⏏️ Ngắt</button>
+      </div>
+      <label class="check"><input type="checkbox" id="demo"> Chế độ thử (không cần thiết bị – chỉ ghi gói lệnh vào nhật ký)</label>
+      <label class="check"><input type="checkbox" id="no-reply"> Không chờ phản hồi (khi thử với GATT server của nRF Connect)</label>
+      <p id="bt-support" class="hint"></p>
+      <div id="info" class="info"></div>
+    </div>
+
+    <div class="card">
+      <h2>Thời gian</h2>
+      <div class="row">
+        <button id="btn-time">⏰ Đồng bộ giờ điện thoại/máy tính</button>
+        <label class="check"><input type="checkbox" id="auto-time" checked> Tự đồng bộ khi kết nối</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Tuỳ chọn màn hình</h2>
+      <label class="check"><input type="checkbox" id="opt-invert"> Đảo màu đen/trắng</label>
+      <label class="check"><input type="checkbox" id="opt-rotate"> Xoay 180°</label>
+      <label class="check"><input type="checkbox" id="opt-sleep"> Ngủ ban đêm (không cập nhật đồng hồ)</label>
+      <div class="row">
+        <label>Từ <input type="number" id="opt-sleep-start" min="0" max="23" value="23"> giờ</label>
+        <label>đến <input type="number" id="opt-sleep-end" min="0" max="23" value="6"> giờ</label>
+      </div>
+      <button id="btn-options">💾 Áp dụng tuỳ chọn</button>
+    </div>
+
+    <div class="card">
+      <h2>Thao tác nhanh</h2>
+      <div class="row">
+        <button data-clear="0">⬜ Xoá trắng</button>
+        <button data-clear="1">⬛ Tô đen</button>
+        <button data-clear="2">🟥 Tô đỏ</button>
+        <button id="btn-refresh">🔃 Làm mới màn hình</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= DESIGN ======================= -->
+  <section id="tab-design" class="tab">
+    <div class="design-grid">
+      <div class="card preview-card">
+        <div class="row space">
+          <h2>Xem trước <small>(kéo để di chuyển)</small></h2>
+          <select id="preset">
+            <option value="">— Mẫu có sẵn —</option>
+            <option value="clock">Đồng hồ lớn</option>
+            <option value="calendar">Lịch + đồng hồ</option>
+            <option value="badge">Bảng tên</option>
+            <option value="countdown">Đếm ngược Tết</option>
+            <option value="photo">Ảnh toàn màn hình</option>
+            <option value="empty">Trống</option>
+          </select>
+        </div>
+        <div class="screen"><canvas id="preview" width="212" height="104"></canvas></div>
+        <div class="row">
+          <label>Màu: <select id="design-colors"><option value="bwr">Đen/trắng/đỏ</option><option value="bw">Đen/trắng</option></select></label>
+          <label>Nền: <select id="design-bg"><option value="0">Trắng</option><option value="1">Đen</option><option value="2">Đỏ</option></select></label>
+          <label class="check"><input type="checkbox" id="show-grid"> Lưới</label>
+        </div>
+        <div class="row add">
+          <span>Thêm:</span>
+          <button data-add="text">🔤 Chữ</button>
+          <button data-add="rect">▭ Khung</button>
+          <button data-add="line">╱ Đường</button>
+          <button data-add="image">🖼️ Ảnh</button>
+          <button data-add="clock">🕒 Đồng hồ</button>
+          <button data-add="calendar">📆 Lịch</button>
+          <button data-add="countdown">⏳ Đếm ngược</button>
+        </div>
+        <div class="row send">
+          <button id="btn-send" class="primary big">📤 Gửi xuống màn hình</button>
+          <label class="check"><input type="checkbox" id="fast"> Gửi nhanh</label>
+          <progress id="progress" max="100" value="0"></progress>
+        </div>
+        <div class="row">
+          <button id="btn-export">💾 Lưu thiết kế (.json)</button>
+          <label class="file">📂 Mở thiết kế<input type="file" id="import" accept=".json,application/json"></label>
+          <button id="btn-png">🖼️ Lưu ảnh PNG</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Đối tượng</h2>
+        <ul id="elements"></ul>
+        <h2>Thuộc tính</h2>
+        <div id="props" class="props"><p class="hint">Chọn một đối tượng.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="card log-card">
+    <div class="row space"><h2>Nhật ký</h2><button id="btn-clear-log">🗑️ Xoá</button></div>
+    <pre id="log"></pre>
+  </div>
+</main>
+
+<input type="file" id="image-file" accept="image/*" hidden>
+<script src="font.js"></script>
+<script src="ble.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
