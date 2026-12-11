@@ -56,6 +56,6 @@ giữa trang web và firmware của tem.
 ## Kiểm thử
 
 ```sh
-node --test tests/protocol.test.mjs
+node --test tests/protocol.test.mjs tests/lunar.test.mjs
 python -m unittest discover -s tests -p "test_*.py"
 ```
