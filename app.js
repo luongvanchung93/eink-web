@@ -163,6 +163,7 @@ function redraw() {
     const img = renderDesign(design, images, true);
     pctx.imageSmoothingEnabled = false;
     pctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    drawPaper(img);
     if ($('#show-grid').checked) {
       pctx.strokeStyle = 'rgba(0,120,255,.15)';
       pctx.lineWidth = 1;
@@ -181,6 +182,25 @@ function redraw() {
   });
 }
 setInterval(() => { if (design.elements.some((e) => DYNAMIC.includes(e.type))) redraw(); }, 20000);
+
+// Real-size e-paper look: paper grey, dark ink, slightly soft edges (as the panel looks in hand)
+const rcanvas = $('#preview-real'), rctx = rcanvas.getContext('2d');
+function drawPaper(img) {
+  const c = document.createElement('canvas');
+  c.width = EPD_W; c.height = EPD_H;
+  const cx = c.getContext('2d');
+  cx.drawImage(img, 0, 0);
+  const id = cx.getImageData(0, 0, EPD_W, EPD_H), d = id.data;
+  const PAPER = [[233, 232, 225], [38, 38, 42], [178, 34, 38]];
+  for (let i = 0; i < d.length; i += 4) {
+    const k = d[i + 1] > 128 ? 0 : d[i] > 128 ? 2 : 1;
+    [d[i], d[i + 1], d[i + 2]] = PAPER[k];
+  }
+  cx.putImageData(id, 0, 0);
+  rctx.imageSmoothingEnabled = true;
+  rctx.imageSmoothingQuality = 'high';
+  rctx.drawImage(c, 0, 0, rcanvas.width, rcanvas.height);
+}
 
 // drag to move
 let drag = null;

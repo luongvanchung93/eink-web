@@ -52,3 +52,7 @@ progress { flex: 1; min-width: 120px; height: 14px; }
   font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
 .log-card .tx { color: #7cb7ff; } .log-card .rx { color: #7ee2a8; } .log-card .err { color: #ff8a8a; }
 .log-card .warn { color: #ffd479; } .log-card .ok { color: #7ee2a8; font-weight: 700; }
+
+/* real-size e-paper simulation: 2.13" active area 48.5 x 23.8 mm */
+.real-size { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; font-size: 12px; color: #667; }
+#preview-real { width: 48.5mm; height: 23.8mm; border: 6px solid #f2f2ee; border-radius: 4px; box-shadow: 0 0 0 1px #ccc; background: #e9e8e1; }

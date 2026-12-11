@@ -6,7 +6,7 @@
 <title>EPD Tag – điều khiển màn e-paper 2.13"</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700&family=Roboto:wght@400;700&family=Roboto+Condensed:wght@400;700&family=Noto+Serif:wght@400;700&family=Dancing+Script:wght@400;700&family=Pacifico&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header>
@@ -84,6 +84,7 @@
           </select>
         </div>
         <div class="screen"><canvas id="preview" width="212" height="104"></canvas></div>
+        <div class="real-size"><canvas id="preview-real" width="636" height="312"></canvas><span>Cỡ thật (mô phỏng giấy e-ink, 48,5 × 23,8 mm)</span></div>
         <div class="row">
           <label>Màu: <select id="design-colors"><option value="bwr">Đen/trắng/đỏ</option><option value="bw">Đen/trắng</option></select></label>
           <label>Nền: <select id="design-bg"><option value="0">Trắng</option><option value="1">Đen</option><option value="2">Đỏ</option></select></label>
@@ -128,13 +129,13 @@
 </main>
 
 <input type="file" id="image-file" accept="image/*" hidden>
-<script src="font.js"></script>
-<script src="font_big.js"></script>
-<script src="font_ui.js"></script>
-<script src="lunar_tab.js"></script>
-<script src="ble.js"></script>
-<script src="render.js"></script>
-<script src="layouts.js"></script>
-<script src="app.js"></script>
+<script src="font.js?v=7"></script>
+<script src="font_big.js?v=7"></script>
+<script src="font_ui.js?v=7"></script>
+<script src="lunar_tab.js?v=7"></script>
+<script src="ble.js?v=7"></script>
+<script src="render.js?v=7"></script>
+<script src="layouts.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

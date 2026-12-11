@@ -71,9 +71,9 @@ Fonts `S`, `M`, `B` = `font_ui.h` (proportional; text cell top-left at the given
 - Header: `M`, (3, 1), black: weekday (`Chủ nhật`, `Thứ hai` … `Thứ bảy`) + ` DD-MM-YYYY`.
 - Battery (unless bit3): icon at (194, 6) – 13×8 outline, 2×4 nub at (207, 8), inner bar at (196, 8),
   4 px high, `clamp((mV − 2200) × 9 / 800, 0, 9)` px wide; text `S` `"%d.%dV"` (mV truncated to 0.1 V) right-aligned to x = 191, y = 3.
-- Clock: 7-segment digits `HH` `:` `MM`, digit box W 34 × H 56, segment thickness T 7, y = 22;
-  widths: digit, 6 px, digit, 9 px, colon (T), 9 px, digit, 6 px, digit; total 175 px, x0 = (212 − 175) / 2 = 18.
-  Segment (c = (T−1)/2 = 3, gap G = 1, `|k − c|` = bevel): horizontal at row yy: rows r = 0..T−1, columns
+- Clock: 7-segment digits `HH` `:` `MM`, digit box W 35 × H 56, segment thickness T 5, y = 22;
+  widths: digit, 7 px, digit, 8 px, colon (T), 8 px, digit, 7 px, digit; total 175 px, x0 = (212 − 175) / 2 = 18.
+  Segment (c = (T−1)/2 = 2, gap G = 1, `|k − c|` = bevel): horizontal at row yy: rows r = 0..T−1, columns
   `x + c + |r−c| + G … x + W − 1 − c − |r−c| − G`; vertical at column xx between centre rows yT and yB:
   columns k = 0..T−1, rows `yT + |k−c| + G … yB − |k−c| − G`.
   a = horizontal at y; d = horizontal at y + H − T; g = horizontal at yMid = y + (H − T)/2;

@@ -105,7 +105,7 @@ function drawBattery(px, x, y, mv, color) {
 
 // ---------------------------------------------------------------- mode 4: "Đồng hồ âm lịch"
 // st = { now: Date, h12, color (digits), accent (colon + "Âm"), mv (battery mV), temp (°C or null), showBatt, showTemp }
-const SIMPLE = { W: 34, H: 56, T: 7, PAIR_GAP: 6, COLON_GAP: 9, Y: 22 };
+const SIMPLE = { W: 35, H: 56, T: 5, PAIR_GAP: 7, COLON_GAP: 8, Y: 22 };
 function drawSimpleLayout(px, st) {
   const p2 = (n) => String(n).padStart(2, '0');
   const now = st.now;
