@@ -16,12 +16,27 @@ const TagFont = (() => {
   const data = new Uint8Array(TAG_FONT.data.match(/../g).map((h) => parseInt(h, 16)));
   const index = new Map(TAG_FONT.codes.map((c, i) => [c, 95 + i]));
   const glyph = (cp) => (cp >= 0x20 && cp <= 0x7E) ? cp - 0x20 : (index.has(cp) ? index.get(cp) : 0x3F - 0x20);
+  // Smooth glyphs for scale 2..4 (font_big.js, same cell size as the magnified base font)
+  const big = {};
+  if (typeof BIG_FONT !== 'undefined')
+    for (const s of [2, 3, 4]) if (BIG_FONT[s]) big[s] = { ...BIG_FONT[s], bytes: new Uint8Array(BIG_FONT[s].data.match(/../g).map((h) => parseInt(h, 16))) };
+  const bigIndex = typeof BIG_FONT !== 'undefined' ? new Map(BIG_FONT.codes.map((c, i) => [c, i])) : new Map();
   return {
     w: TAG_FONT.w, h: TAG_FONT.h,
     width: (s, scale) => Array.from(s).length * TAG_FONT.w * scale,
     draw(ctx, s, x, y, scale, color) {
       ctx.fillStyle = CSS[color];
       for (const ch of s) {
+        const f = big[scale], bi = bigIndex.get(ch.codePointAt(0));
+        if (f && bi !== undefined) {
+          for (let row = 0; row < f.h; row++) {
+            const o = (bi * f.h + row) * f.rb;
+            for (let col = 0; col < f.w; col++)
+              if (f.bytes[o + (col >> 3)] & (0x80 >> (col & 7))) ctx.fillRect(x + col, y + row, 1, 1);
+          }
+          x += f.w;
+          continue;
+        }
         const g = glyph(ch.codePointAt(0)) * TAG_FONT.h * 2;
         for (let row = 0; row < TAG_FONT.h; row++) {
           const bits = (data[g + row * 2] << 8) | data[g + row * 2 + 1];
@@ -147,6 +162,27 @@ function elementBox(ctx, el) {
   }
 }
 
+// Text: draw the anti-aliased glyphs into a coverage mask, then ink every pixel whose coverage
+// reaches the threshold set by el.weight (1 = thin ... 9 = heavy, default 5) in one pure colour.
+// Keeps thin strokes connected and red text free of pink/black fringes.
+function drawTextCrisp(ctx, el) {
+  const m = document.createElement('canvas');
+  m.width = EPD_W; m.height = EPD_H;
+  const mc = m.getContext('2d');
+  mc.font = fontCss(el);
+  mc.textBaseline = 'top';
+  mc.textAlign = el.align || 'left';
+  mc.fillStyle = '#000';
+  String(el.text).split('\n').forEach((line, i) => mc.fillText(line, el.x, el.y + i * el.size * 1.15));
+  const cut = Math.round(255 * (0.95 - (el.weight ?? 5) * 0.1));
+  const md = mc.getImageData(0, 0, EPD_W, EPD_H).data;
+  const id = ctx.getImageData(0, 0, EPD_W, EPD_H), d = id.data;
+  const [r, g, b] = RGB[el.color ?? BLACK];
+  for (let i = 3; i < md.length; i += 4)
+    if (md[i] >= cut) { d[i - 3] = r; d[i - 2] = g; d[i - 1] = b; d[i] = 255; }
+  ctx.putImageData(id, 0, 0);
+}
+
 // Returns a 212x104 canvas with only white/black/red pixels.
 // withDynamic: draw clock/calendar/countdown preview (true for the screen preview, false for upload).
 function renderDesign(design, images, withDynamic) {
@@ -159,10 +195,7 @@ function renderDesign(design, images, withDynamic) {
     if (el.hidden || DYNAMIC.includes(el.type)) continue;
     ctx.fillStyle = ctx.strokeStyle = CSS[el.color ?? BLACK];
     if (el.type === 'text') {
-      ctx.font = fontCss(el);
-      ctx.textBaseline = 'top';
-      ctx.textAlign = el.align || 'left';
-      String(el.text).split('\n').forEach((line, i) => ctx.fillText(line, el.x, el.y + i * el.size * 1.15));
+      drawTextCrisp(ctx, el);
     } else if (el.type === 'rect') {
       if (el.fill) ctx.fillRect(el.x, el.y, el.w, el.h);
       else { ctx.lineWidth = el.thick; ctx.strokeRect(el.x + el.thick / 2, el.y + el.thick / 2, el.w - el.thick, el.h - el.thick); }

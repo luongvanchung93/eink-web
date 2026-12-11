@@ -81,7 +81,7 @@ function newElement(type) {
   const id = nextId++;
   const base = { id, type, x: 10, y: 10, color: BLACK };
   switch (type) {
-    case 'text': return { ...base, text: 'Xin chào', font: 'Be Vietnam Pro', size: 20, bold: true, align: 'left' };
+    case 'text': return { ...base, text: 'Xin chào', font: 'Be Vietnam Pro', size: 20, bold: true, weight: 5, align: 'left' };
     case 'rect': return { ...base, x: 0, y: 0, w: 212, h: 104, fill: false, thick: 2 };
     case 'line': return { ...base, x: 10, y: 52, x2: 202, y2: 52, thick: 2 };
     case 'image': return { ...base, x: 0, y: 0, w: 212, h: 104, src: '', fit: 'contain', colors: 'bwr', dither: true, brightness: 0, contrast: 0 };
@@ -244,7 +244,7 @@ const COLOR_OPTS = [[BLACK, 'Đen'], [RED, 'Đỏ'], [WHITE, 'Trắng']];
 const FIELDS = {
   common: [['x', 'X', 'num'], ['y', 'Y', 'num']],
   text: [['text', 'Nội dung', 'area'], ['font', 'Font', 'sel', FONTS.map((f) => [f, f])], ['size', 'Cỡ chữ (px)', 'num', 6, 104],
-    ['bold', 'Đậm', 'chk'], ['color', 'Màu', 'sel', COLOR_OPTS], ['align', 'Căn lề', 'sel', [['left', 'Trái (X là mép trái)'], ['center', 'Giữa (X là tâm)'], ['right', 'Phải (X là mép phải)']]]],
+    ['bold', 'Đậm', 'chk'], ['weight', 'Độ đậm nét (1–9)', 'num', 1, 9], ['color', 'Màu', 'sel', COLOR_OPTS], ['align', 'Căn lề', 'sel', [['left', 'Trái (X là mép trái)'], ['center', 'Giữa (X là tâm)'], ['right', 'Phải (X là mép phải)']]]],
   rect: [['w', 'Rộng', 'num'], ['h', 'Cao', 'num'], ['color', 'Màu', 'sel', COLOR_OPTS], ['fill', 'Tô kín', 'chk'], ['thick', 'Độ dày viền', 'num', 1, 20]],
   line: [['x2', 'X cuối', 'num'], ['y2', 'Y cuối', 'num'], ['color', 'Màu', 'sel', COLOR_OPTS], ['thick', 'Độ dày', 'num', 1, 20]],
   image: [['file', 'Chọn ảnh', 'file'], ['w', 'Rộng', 'num'], ['h', 'Cao', 'num'], ['fit', 'Cách đặt', 'sel', [['contain', 'Vừa khung'], ['cover', 'Phủ kín (cắt bớt)']]],
