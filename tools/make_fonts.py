@@ -83,6 +83,18 @@ def render_ss(ttf, size, chars, ss=4):
 def build(name):
     ttf, size, chars, mode, spacing = FONTS[name]
     glyphs, top, bot, baseline, x0 = (render_hint if mode == 'hint' else render_ss)(ttf, size, chars)
+    # Hinting puts some digits 1 px off (Tahoma Bold 14: '6' '8' higher, 12: '0' '9'):
+    # align every digit's bottom (and top) to the most common position.
+    from collections import Counter
+    from PIL import ImageChops
+    digs = [c for c in '0123456789' if c in glyphs]
+    if digs:
+        want = Counter(glyphs[c][0].getbbox()[3] for c in digs).most_common(1)[0][0]
+        for c in digs:
+            img, adv = glyphs[c]
+            dy = want - img.getbbox()[3]
+            if dy:
+                glyphs[c] = (ImageChops.offset(img, 0, dy), adv)
     if name == 'D':                       # digits only: trim to the digit box
         top = min(g[0].getbbox()[1] for c, g in glyphs.items() if c != ' ')
         bot = max(g[0].getbbox()[3] for c, g in glyphs.items() if c != ' ')
