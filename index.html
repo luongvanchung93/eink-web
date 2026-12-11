@@ -6,7 +6,7 @@
 <title>EPD Tag – điều khiển màn e-paper 2.13"</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700&family=Roboto:wght@400;700&family=Roboto+Condensed:wght@400;700&family=Noto+Serif:wght@400;700&family=Dancing+Script:wght@400;700&family=Pacifico&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header>
@@ -41,6 +41,31 @@
         <button id="btn-time">⏰ Đồng bộ giờ điện thoại/máy tính</button>
         <label class="check"><input type="checkbox" id="auto-time" checked> Tự đồng bộ khi kết nối</label>
       </div>
+    </div>
+
+    <div class="card" id="adv-card">
+      <h2>📡 Đặt giờ qua quảng bá (nRF Connect – không cần kết nối)</h2>
+      <p class="hint">Dành cho firmware “Đồng hồ âm lịch” (flash_lich.bat). Tag nghe quảng bá BLE: liên tục 10 phút đầu sau khi cấp nguồn, sau đó 3 giây sau mỗi lần vẽ lại.</p>
+      <div class="row">
+        <label>Màu số <select id="adv-color"><option value="1">Đen</option><option value="2">Đỏ</option></select></label>
+        <label>Màu nhấn <select id="adv-accent"><option value="2">Đỏ</option><option value="1">Đen</option></select></label>
+        <label>Bù trễ <input type="number" id="adv-delay" min="0" max="120" value="15"> giây</label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="adv-12h"> 12 giờ</label>
+        <label class="check"><input type="checkbox" id="adv-nobatt"> Ẩn pin</label>
+        <label class="check"><input type="checkbox" id="adv-notemp"> Ẩn nhiệt độ</label>
+      </div>
+      <div class="adv-out">
+        <div>Company ID: <code>0xFFFF</code></div>
+        <div>Data: <code id="adv-hex">…</code> <button id="adv-copy">📋 Chép</button></div>
+        <div class="hint" id="adv-when"></div>
+      </div>
+      <ol class="hint">
+        <li>nRF Connect → tab <b>Advertiser</b> → <b>+</b> → Advertising data: <b>Add record → Manufacturer data</b>, Company ID <code>FFFF</code>, dán Data ở trên. Không thêm Complete Local Name.</li>
+        <li>Options: <b>Legacy</b>, <b>1M PHY</b>, interval thấp (Low latency / 100 ms).</li>
+        <li>Bấm <b>Chép</b> rồi dán và bật quảng bá ngay (mã đổi mỗi giây, tính sẵn “bù trễ”). Tag nhận được sẽ vẽ lại ngay. Tắt quảng bá sau khi tag đã cập nhật.</li>
+      </ol>
     </div>
 
     <div class="card">
@@ -129,13 +154,14 @@
 </main>
 
 <input type="file" id="image-file" accept="image/*" hidden>
-<script src="font.js?v=8"></script>
-<script src="font_big.js?v=8"></script>
-<script src="font_ui.js?v=8"></script>
-<script src="lunar_tab.js?v=8"></script>
-<script src="ble.js?v=8"></script>
-<script src="render.js?v=8"></script>
-<script src="layouts.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="font.js?v=9"></script>
+<script src="font_big.js?v=9"></script>
+<script src="font_ui.js?v=9"></script>
+<script src="lunar_tab.js?v=9"></script>
+<script src="ble.js?v=9"></script>
+<script src="render.js?v=9"></script>
+<script src="layouts.js?v=9"></script>
+<script src="adv.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

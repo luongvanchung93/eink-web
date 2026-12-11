@@ -87,6 +87,25 @@ Fonts `S`, `M`, `B` = `font_ui.h` (proportional; text cell top-left at the given
 `flags`: bit0 = invert colours, bit1 = rotate 180°, bit2 = night sleep enabled
 (no refresh between `sleep_start_hour` and `sleep_end_hour`).
 
+## Advertising commands (no connection, e.g. nRF Connect Advertiser)
+The mode-4 test firmware (`main_lich.c`) has no BLE stack; it receives legacy advertising packets
+(ADV_IND / ADV_NONCONN_IND / ADV_SCAN_IND, 1M PHY) on channels 37/38/39 with its own receiver.
+It listens continuously for 10 minutes after power-up, then 3 s after every redraw.
+
+Manufacturer-specific data (AD type 0xFF), company ID `0xFFFF`, then:
+
+| bytes | meaning |
+|-------|---------|
+| `45 4B` | "EK" magic |
+| cmd | 0x01 = set time + mode 4 options |
+| seq | the tag acts once per new value (the advertiser repeats the packet) |
+| args | cmd 0x01: `yy mm dd hh mi ss wday color flags` (yy = year − 2000, wday 0 = Sunday, color 1 black / 2 red, flags = SET_MODE 4 flags) |
+| sum | (cmd + seq + args) & 0xFF |
+
+Example 2026-12-11 (Fri) 20:45:30, black, accent red, seq 7:
+`454B01071A0C0B142D1E050140DE` (nRF Connect: Company ID `FFFF`, Data = this hex).
+Until the first valid command the tag shows `packets/crc-ok` radio counters in the bottom-right corner.
+
 ## Typical session (web page)
 1. Connect, subscribe to notifications.
 2. `SET_TIME` (automatic), `GET_INFO`.
