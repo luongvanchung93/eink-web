@@ -147,11 +147,68 @@ function processImage(img, w, h, opt) {
 }
 
 // ---------------------------------------------------------------- design rendering
-function fontCss(el) { return (el.bold ? 'bold ' : '') + el.size + 'px "' + el.font + '", sans-serif'; }
+// ---- pre-rendered, monochrome-hinted bitmap fonts (fonts/*.js, tools/make_textfonts.py) ----
+const BITMAP_FAMILY = { '▣ Tahoma': 'tahoma', '▣ Arial': 'arial', '▣ Verdana': 'verdana', '▣ Segoe UI': 'segoe', '▣ Times New Roman': 'times' };
+const isBitmapFont = (name) => name in BITMAP_FAMILY;
+const bitmapFontId = (el) => BITMAP_FAMILY[el.font] + (el.bold ? '-b' : '');
+const _bmCache = {};
+// -> { S (size record), bytes, index } or null while the font file is not loaded yet
+function bitmapFace(el) {
+  const id = bitmapFontId(el), F = (typeof window !== 'undefined' && window.BITMAP_FONTS || {})[id];
+  if (!F) return null;
+  const sizes = Object.keys(F.sizes).map(Number);
+  const px = sizes.reduce((a, b) => Math.abs(b - el.size) < Math.abs(a - el.size) ? b : a);
+  const key = id + '/' + px;
+  if (!_bmCache[key]) {
+    const S = F.sizes[px];
+    _bmCache[key] = { S, px, bytes: Uint8Array.from(atob(S.data), (c) => c.charCodeAt(0)), index: new Map(F.codes.map((c, i) => [c, i])) };
+  }
+  return _bmCache[key];
+}
+const bmGlyph = (f, ch) => f.index.get(ch.codePointAt(0)) ?? f.index.get(0x3F);
+const bmLineH = (f) => Math.max(f.S.h, Math.round(f.px * 1.2));
+function bmWidth(f, line) { let w = 0; for (const ch of line) w += f.S.adv[bmGlyph(f, ch)]; return w; }
+
+function drawTextBitmap(ctx, el, f) {
+  const id = ctx.getImageData(0, 0, EPD_W, EPD_H), d = id.data;
+  const [r, g, b] = RGB[el.color ?? BLACK];
+  const S = f.S, lh = bmLineH(f);
+  String(el.text).split('\n').forEach((line, li) => {
+    const w = bmWidth(f, line);
+    let pen = Math.round(el.align === 'center' ? el.x - w / 2 : el.align === 'right' ? el.x - w : el.x);
+    const top = Math.round(el.y) + li * lh;
+    for (const ch of line) {
+      const i = bmGlyph(f, ch), gw = S.w[i], rb = (gw + 7) >> 3;
+      let o = S.offs[i];
+      for (let row = 0; row < S.h; row++, o += rb) {
+        const y = top + row;
+        if (y < 0 || y >= EPD_H) continue;
+        for (let col = 0; col < gw; col++) {
+          if (!(f.bytes[o + (col >> 3)] & (0x80 >> (col & 7)))) continue;
+          const x = pen + S.x0[i] + col;
+          if (x < 0 || x >= EPD_W) continue;
+          const k = (y * EPD_W + x) * 4;
+          d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = 255;
+        }
+      }
+      pen += S.adv[i];
+    }
+  });
+  ctx.putImageData(id, 0, 0);
+}
+
+function fontCss(el) { return (el.bold ? 'bold ' : '') + el.size + 'px "' + String(el.font).replace('▣ ', '') + '", sans-serif'; }
 
 function elementBox(ctx, el) {
   switch (el.type) {
     case 'text': {
+      const f = isBitmapFont(el.font) && bitmapFace(el);
+      if (f) {
+        const lines = String(el.text).split('\n');
+        const w = Math.max(...lines.map((l) => bmWidth(f, l)), 4);
+        const x = el.align === 'center' ? el.x - w / 2 : el.align === 'right' ? el.x - w : el.x;
+        return { x, y: el.y, w, h: (lines.length - 1) * bmLineH(f) + f.S.h };
+      }
       ctx.font = fontCss(el);
       const lines = String(el.text).split('\n');
       const w = Math.max(...lines.map((l) => ctx.measureText(l).width), 4);
@@ -169,6 +226,11 @@ function elementBox(ctx, el) {
 // reaches the threshold set by el.weight (1 = thin ... 9 = heavy, default 5) in one pure colour.
 // Keeps thin strokes connected and red text free of pink/black fringes.
 function drawTextCrisp(ctx, el) {
+  if (isBitmapFont(el.font)) {
+    const f = bitmapFace(el);
+    if (f) return drawTextBitmap(ctx, el, f);
+    return;                                   // font file still loading - app.js redraws when ready
+  }
   const m = document.createElement('canvas');
   m.width = EPD_W; m.height = EPD_H;
   const mc = m.getContext('2d');

@@ -70,7 +70,7 @@ $$('[data-clear]').forEach((b) => b.onclick = () => guard(() => link.clear(+b.da
 $('#btn-refresh').onclick = () => guard(() => link.refresh());
 
 // ---------------------------------------------------------------- design model
-const FONTS = ['Be Vietnam Pro', 'Roboto', 'Roboto Condensed', 'Noto Serif', 'Dancing Script', 'Pacifico', 'Arial', 'Tahoma', 'Times New Roman'];
+const FONTS = [...Object.keys(BITMAP_FAMILY), 'Be Vietnam Pro', 'Roboto', 'Roboto Condensed', 'Noto Serif', 'Dancing Script', 'Pacifico', 'Arial', 'Tahoma', 'Times New Roman'];
 const TYPE_NAME = { text: 'Chữ', rect: 'Khung', line: 'Đường', image: 'Ảnh', clock: 'Đồng hồ', calendar: 'Lịch', countdown: 'Đếm ngược', simple: 'Đồng hồ âm lịch' };
 let nextId = 1;
 const images = {};            // element id -> HTMLImageElement
@@ -81,7 +81,7 @@ function newElement(type) {
   const id = nextId++;
   const base = { id, type, x: 10, y: 10, color: BLACK };
   switch (type) {
-    case 'text': return { ...base, text: 'Xin chào', font: 'Be Vietnam Pro', size: 20, bold: true, weight: 5, align: 'left' };
+    case 'text': return { ...base, text: 'Xin chào', font: '▣ Tahoma', size: 20, bold: true, weight: 5, align: 'left' };
     case 'rect': return { ...base, x: 0, y: 0, w: 212, h: 104, fill: false, thick: 2 };
     case 'line': return { ...base, x: 10, y: 52, x2: 202, y2: 52, thick: 2 };
     case 'image': return { ...base, x: 0, y: 0, w: 212, h: 104, src: '', fit: 'contain', colors: 'bwr', dither: true, brightness: 0, contrast: 0 };
@@ -155,7 +155,26 @@ canvas.width = EPD_W * SCALE;
 canvas.height = EPD_H * SCALE;
 let redrawPending = false;
 
+// Load the bitmap font files used by the design (once each), then redraw
+const fontLoads = {};
+function ensureBitmapFonts() {
+  for (const el of design.elements) {
+    if (el.type !== 'text' || !isBitmapFont(el.font)) continue;
+    const id = bitmapFontId(el);
+    if (fontLoads[id] || (window.BITMAP_FONTS || {})[id]) continue;
+    fontLoads[id] = new Promise((ok, fail) => {
+      const sc = document.createElement('script');
+      sc.src = 'fonts/' + id + '.js?v=' + ASSET_V;
+      sc.onload = () => { ok(); redraw(); };
+      sc.onerror = () => { delete fontLoads[id]; log('Không tải được font ' + id, 'warn'); fail(); };
+      document.head.appendChild(sc);
+    });
+  }
+}
+const ASSET_V = 8;
+
 function redraw() {
+  ensureBitmapFonts();
   if (redrawPending) return;
   redrawPending = true;
   requestAnimationFrame(() => {
@@ -287,6 +306,7 @@ function renderProps() {
   const el = sel();
   if (!el) { box.innerHTML = '<p class="hint">Chọn một đối tượng trong danh sách hoặc bấm vào hình xem trước.</p>'; return; }
   for (const [key, label, kind, a, b] of [...(FULLSCREEN.includes(el.type) ? [] : FIELDS.common), ...FIELDS[el.type]]) {
+    if (key === 'weight' && isBitmapFont(el.font)) continue;   // only for browser fonts
     const lab = document.createElement('label');
     lab.textContent = label;
     let inp;
