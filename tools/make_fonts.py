@@ -38,8 +38,8 @@ DIGITS = list('0123456789: ')
 # name: (ttf, size px, charset, mode, extra letter spacing)
 #   mode 'hint' = FreeType hinted monochrome (crisp small text); 'ss' = 4x supersampled + threshold
 FONTS = {
-    'S': ('tahoma.ttf', 12, FULL, 'hint', 0),      # small labels
-    'M': ('tahoma.ttf', 14, FULL, 'hint', 0),      # left column lines
+    'S': ('tahomabd.ttf', 12, FULL, 'hint', 0),    # small labels (bold: 1 px strokes look grey on the panel)
+    'M': ('tahomabd.ttf', 14, FULL, 'hint', 0),    # date + lunar lines (bold)
     'B': ('tahomabd.ttf', 15, FULL, 'hint', 0),    # bold headers (year / month)
 }
 
